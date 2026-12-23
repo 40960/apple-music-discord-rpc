@@ -732,7 +732,20 @@ def run_menubar(parasite):
             clients = parasite.refresh_discord_clients()
             running_variants = {client.variant for client in clients}
 
-            self.target_header.title = f"Target: {parasite.target_label()}"
+            target_label = parasite.target_label()
+            priority = " → ".join(DISCORD_VARIANTS[variant] for variant in TARGET_ORDER)
+            auto_tooltip = f"Priority: {priority}. Uses the first running client."
+            if parasite.target == "auto":
+                selected_clients = choose_discord_clients(clients, "auto")
+                destination = selected_clients[0].name if selected_clients else "No Discord client"
+                target_label = f"Auto → {destination}"
+            self.target_header.title = f"Target: {target_label}"
+            self.target_items["auto"]._menuitem.setToolTip_(auto_tooltip)
+
+            status_item = getattr(getattr(self, "_nsapp", None), "nsstatusitem", None)
+            if status_item is not None:
+                tooltip = f"{target_label}\n{auto_tooltip}" if parasite.target == "auto" else target_label
+                status_item.button().setToolTip_(tooltip)
             for target, item in self.target_items.items():
                 selected = parasite.target == target
                 prefix = "✓ " if selected else ""
